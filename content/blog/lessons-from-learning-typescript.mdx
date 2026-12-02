@@ -1,0 +1,70 @@
+---
+title: "TypeScript patterns for maintainable code"
+slug: "lessons-from-learning-typescript"
+date: "2026-08-05"
+category: "Programming"
+tags: ["TypeScript", "Learning"]
+excerpt: "Use precise boundaries and explicit states to make application code easier to change safely."
+coverImage: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/svg' width='800' height='400'%3E%3Crect width='100%25' height='100%25' fill='%230a0a0f'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%238b90a0' font-family='monospace' font-size='18' letter-spacing='2'%3Einterface / type / generic%3C/text%3E%3C/svg%3E"
+author:
+  name: "Santhosh K"
+---
+
+TypeScript is most useful when types describe the values a program can actually receive. Precise function inputs, explicit result states, and runtime validation at external boundaries work together to reduce avoidable errors.
+
+## Explicit is better than implicit
+
+Avoid `any` when data has a known shape. A small input type makes the contract visible to callers and lets the compiler catch mismatches:
+
+```ts
+// Before
+function processData(data: any) {
+  return data.items.map((item) => item.value)
+}
+
+// After
+interface Item {
+  value: string
+}
+
+function processData(data: { items: Item[] }) {
+  return data.items.map((item) => item.value)
+}
+```
+
+This only checks code that TypeScript can see; it does not validate JSON, form input, or other values at runtime.
+
+## Discriminated unions for API responses
+
+Represent mutually exclusive states as a discriminated union instead of several booleans that could contradict one another:
+
+```ts
+type ApiState<T> =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "success"; data: T }
+  | { status: "error"; error: string }
+```
+
+## Validate external data
+
+Types are erased at runtime, so data from requests or third-party services still needs validation. A schema library can validate unknown input and provide a typed result:
+
+```ts
+import { z } from "zod"
+
+const profileSchema = z.object({
+  name: z.string().min(1),
+  email: z.string().email(),
+})
+
+const result = profileSchema.safeParse(input)
+
+if (!result.success) {
+  return { ok: false as const, errors: result.error.flatten() }
+}
+
+return { ok: true as const, profile: result.data }
+```
+
+Keep types close to the boundaries they describe. Add generics when multiple real call sites benefit from the same abstraction, rather than making a one-off function harder to understand.

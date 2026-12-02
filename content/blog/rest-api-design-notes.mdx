@@ -1,0 +1,64 @@
+---
+title: "REST API design notes"
+slug: "rest-api-design-notes"
+date: "2026-09-15"
+category: "Backend Development"
+tags: ["API", "Backend", "Node.js"]
+excerpt: "Use consistent resource paths, bounded inputs, and stable errors to make APIs easier to use."
+coverImage: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'%3E%3Crect width='100%25' height='100%25' fill='%230a0a0f'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%238b90a0' font-family='monospace' font-size='18' letter-spacing='2'%3EGET /POST /PUT /DELETE%3C/text%3E%3C/svg%3E"
+author:
+  name: "Santhosh K"
+---
+
+Predictable APIs make it easier for clients to recover from errors and for maintainers to understand changes. Consistent resource names, status codes, validation, and response shapes are a good starting point.
+
+## Resources, not actions
+
+Use nouns for endpoints and HTTP verbs for the action:
+
+| Verb | Path | Meaning |
+|------|------|---------|
+| `GET` | `/tasks` | List tasks |
+| `POST` | `/tasks` | Create a task |
+| `GET` | `/tasks/:id` | Read one task |
+| `PATCH` | `/tasks/:id` | Update a task |
+| `DELETE` | `/tasks/:id` | Remove a task |
+
+Avoid verb-heavy paths like `/getTasks` or `/createTask`.
+
+```ts
+// Example route handler shape (Next.js App Router)
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url)
+  const limit = Number(searchParams.get("limit")) || 20
+
+  const tasks = await db.task.findMany({ take: limit })
+
+  return Response.json({ data: tasks, meta: { count: tasks.length } })
+}
+```
+
+## Validate and bound input
+
+Treat request data as untrusted. Parse it before calling application logic, return a useful client error for invalid values, and put an explicit maximum on list sizes.
+
+## Make failures consistent
+
+Use status codes to communicate the broad outcome, then return a stable error structure with a machine-readable code and a human-readable message:
+
+```json
+{
+  "error": {
+    "code": "INVALID_INPUT",
+    "message": "The page size must be between 1 and 100."
+  }
+}
+```
+
+Do not expose stack traces or internal service details in public responses. Log enough context on the server to investigate failures without echoing sensitive request data.
+
+## Design for retries
+
+Clients may retry requests after a timeout even when the server completed the first attempt. Make safe operations idempotent where possible; for operations that create side effects, consider an idempotency key and a clear retention policy.
+
+Write down these conventions before several endpoints evolve independently. A short API contract is easier to maintain than a collection of subtly different response shapes.

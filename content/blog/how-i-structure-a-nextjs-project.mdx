@@ -1,0 +1,59 @@
+---
+title: "How I structure a Next.js project"
+slug: "how-i-structure-a-nextjs-project"
+date: "2026-10-20"
+category: "Web Development"
+tags: ["Next.js", "Project Structure", "Frontend"]
+excerpt: "A compact App Router structure that separates routes, reusable UI, content, and utilities."
+coverImage: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'%3E%3Crect width='100%25' height='100%25' fill='%230a0a0f'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%238b90a0' font-family='monospace' font-size='18' letter-spacing='2'%3EAPP / ROUTE / COMPONENT%3C/text%3E%3C/svg%3E"
+author:
+  name: "Santhosh K"
+---
+
+Organize a Next.js App Router project around the boundaries that change independently: routes, reusable UI, content, and shared utilities. Start with a small tree, then introduce folders when they make ownership clearer.
+
+## Keep the folder tree flat
+
+For route-specific work, colocate the page and its route handlers under `app/`. Shared sections and primitives belong elsewhere, so page files stay focused on composition.
+
+```tsx
+app/
+├── layout.tsx
+├── globals.css
+└── (marketing)/
+    ├── page.tsx
+    ├── about/page.tsx
+    ├── projects/page.tsx
+    └── contact/page.tsx
+components/
+├── sections/
+└── ui/
+content/
+├── blog/
+└── projects.ts
+config/
+└── site.ts
+lib/
+└── mdx.tsx
+```
+
+## What goes where
+
+- **`app/`** — route entry points, layouts, metadata, and route handlers.
+- **`components/`** — UI primitives (`ui/`) and page-level sections (`sections/`).
+- **`lib/`** — pure utilities, validation schemas, and content helpers.
+- **`content/`** — MDX posts and typed data files.
+
+## One rule: boring is better
+
+The best structure is the smallest one that communicates boundaries. Avoid folders created only to categorize a handful of files; move code when a real ownership or reuse need appears.
+
+```ts
+// config/site.ts — shared site metadata
+export const siteConfig = {
+  name: "SANTHOSH.K",
+  title: "Santhosh K — Software Engineer",
+}
+```
+
+Keep secrets out of public content files. Put deployment-specific values in environment variables, and keep project and article metadata in typed content modules.
